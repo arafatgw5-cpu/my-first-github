@@ -1,0 +1,13 @@
+#1. one time each project to start git
+
+#2. evertime to add
+git init
+git add .
+
+#every time your commit
+
+git commit -m "first commit"
+git branch -M main
+
+git push -u origin main
+git push -u origin main
