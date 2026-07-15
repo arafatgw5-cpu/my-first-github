@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomical SVG Interactive Demo</title>
+  <meta name="description" content="Interactive educational anatomy platform with detailed SVG diagrams of human skeletal structures">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <h1>🦴 Anatomical SVG Explorer</h1>
+      <p>Interactive Educational Anatomy Platform</p>
+    </header>
+    
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist" aria-label="Anatomy sections">
+      <button class="nav-tab active" data-target="ears-container" role="tab" aria-selected="true" aria-controls="ears-container">
+        👂 Ears
+      </button>
+      <button class="nav-tab" data-target="skull-front-container" role="tab" aria-selected="false" aria-controls="skull-front-container">
+        💀 Skull (Front View)
+      </button>
+      <button class="nav-tab" data-target="skull-side-container" role="tab" aria-selected="false" aria-controls="skull-side-container">
+        💀 Skull (Side View)
+      </button>
+      <button class="nav-tab" data-target="torso-container" role="tab" aria-selected="false" aria-controls="torso-container">
+        🦴 Chest / Torso
+      </button>
+    </nav>
+    
+    <!-- SVG Containers -->
+    
+    <!-- Ears SVG Container -->
+    <section id="ears-container" class="svg-container active" role="tabpanel" aria-labelledby="ears-tab">
+      <object 
+        type="image/svg+xml" 
+        data="svg/ears.svg" 
+        id="ears-svg"
+        aria-label="Anatomical diagram of the human ear">
+        Your browser does not support SVG. Please use a modern browser.
+      </object>
+    </section>
+    
+    <!-- Skull Front View SVG Container -->
+    <section id="skull-front-container" class="svg-container" role="tabpanel" aria-labelledby="skull-front-tab">
+      <object 
+        type="image/svg+xml" 
+        data="svg/skull-front.svg" 
+        id="skull-front-svg"
+        aria-label="Anatomical diagram of the human skull front view">
+        Your browser does not support SVG. Please use a modern browser.
+      </object>
+    </section>
+    
+    <!-- Skull Side View SVG Container -->
+    <section id="skull-side-container" class="svg-container" role="tabpanel" aria-labelledby="skull-side-tab">
+      <object 
+        type="image/svg+xml" 
+        data="svg/skull-side.svg" 
+        id="skull-side-svg"
+        aria-label="Anatomical diagram of the human skull side view">
+        Your browser does not support SVG. Please use a modern browser.
+      </object>
+    </section>
+    
+    <!-- Torso SVG Container -->
+    <section id="torso-container" class="svg-container" role="tabpanel" aria-labelledby="torso-tab">
+      <object 
+        type="image/svg+xml" 
+        data="svg/torso.svg" 
+        id="torso-svg"
+        aria-label="Anatomical diagram of the human chest and torso">
+        Your browser does not support SVG. Please use a modern browser.
+      </object>
+    </section>
+    
+    <!-- Info Panel -->
+    <aside class="info-panel" id="info-panel" aria-live="polite">
+      <h2>No Bone Selected</h2>
+      <p class="instruction">Click on any anatomical structure to view its details.</p>
+    </aside>
+    
+    <!-- Console Output Display -->
+    <div class="console-output" id="console-output" aria-label="Activity log">
+      <h3>📋 Activity Log</h3>
+      <!-- Log entries will be added here dynamically -->
+    </div>
+  </div>
+  
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+  
+  <!-- Additional script to handle object-loaded SVGs -->
+  <script>
+    /**
+     * Handle SVGs loaded via <object> tag
+     * This ensures bone interactions work even when SVGs are embedded
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+      const svgObjects = document.querySelectorAll('object[type="image/svg+xml"]');
+      
+      svgObjects.forEach(obj => {
+        obj.addEventListener('load', function() {
+          const svgDoc = this.contentDocument;
+          if (svgDoc) {
+            // Add click handlers to bones within the loaded SVG
+            const bones = svgDoc.querySelectorAll('.bone');
+            bones.forEach(bone => {
+              bone.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Trigger the main handler by dispatching a custom event
+                const event = new CustomEvent('boneClick', {
+                  bubbles: true,
+                  detail: {
+                    boneId: bone.id,
+                    boneElement: bone
+                  }
+                });
+                document.dispatchEvent(event);
+              });
+              
+              bone.addEventListener('mouseenter', function(e) {
+                const event = new CustomEvent('boneHover', {
+                  bubbles: true,
+                  detail: {
+                    boneId: bone.id,
+                    boneElement: bone
+                  }
+                });
+                document.dispatchEvent(event);
+              });
+            });
+            
+            console.log(`SVG loaded: ${this.id}`);
+          }
+        });
+      });
+      
+      // Listen for bone click events from embedded SVGs
+      document.addEventListener('boneClick', function(e) {
+        const { boneId, boneElement } = e.detail;
+        
+        // Remove previous selection
+        if (window._selectedBone && window._selectedBone !== boneElement) {
+          window._selectedBone.classList.remove('selected');
+        }
+        
+        // Toggle selection
+        if (window._selectedBone === boneElement) {
+          boneElement.classList.remove('selected');
+          window._selectedBone = null;
+          updateInfoPanel(null, null);
+        } else {
+          boneElement.classList.add('selected');
+          window._selectedBone = boneElement;
+          
+          // Get bone name
+          const boneName = window._boneNames ? 
+            (window._boneNames[boneId] || formatBoneId(boneId)) : 
+            formatBoneId(boneId);
+          
+          updateInfoPanel(boneId, boneName);
+          
+          // Log
+          logToConsole(`Selected bone: ${boneId} - ${boneName}`);
+          console.log('Bone ID:', boneId);
+          console.log('Bone Name:', boneName);
+        }
+      });
+      
+      document.addEventListener('boneHover', function(e) {
+        const { boneId } = e.detail;
+        const boneName = window._boneNames ? 
+          (window._boneNames[boneId] || formatBoneId(boneId)) : 
+          formatBoneId(boneId);
+        
+        if (window._selectedBone !== e.detail.boneElement) {
+          logToConsole(`Hovering: ${boneId} - ${boneName}`, true);
+        }
+      });
+      
+      // Helper functions for embedded SVG handling
+      function formatBoneId(id) {
+        return id.split('_').map(word => 
+          word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(' ');
+      }
+      
+      function updateInfoPanel(boneId, boneName) {
+        const infoPanel = document.getElementById('info-panel');
+        if (!infoPanel) return;
+        
+        if (boneId && boneName) {
+          infoPanel.innerHTML = `
+            <h2>Bone Selected</h2>
+            <div class="bone-id" id="selected-bone-id">${boneId}</div>
+            <div class="bone-name">${boneName}</div>
+            <p class="instruction">Click another bone to select it, or click the same bone to deselect.</p>
+          `;
+        } else {
+          infoPanel.innerHTML = `
+            <h2>No Bone Selected</h2>
+            <p class="instruction">Click on any anatomical structure to view its details.</p>
+          `;
+        }
+      }
+      
+      function logToConsole(message, isHover = false) {
+        const consoleOutput = document.getElementById('console-output');
+        if (!consoleOutput) return;
+        
+        const timestamp = new Date().toLocaleTimeString();
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.textContent = `[${timestamp}] ${message}`;
+        
+        if (isHover) {
+          entry.style.opacity = '0.6';
+        }
+        
+        consoleOutput.appendChild(entry);
+        
+        // Keep only last 10 entries
+        const entries = consoleOutput.querySelectorAll('.log-entry');
+        if (entries.length > 10) {
+          entries[0].remove();
+        }
+        
+        consoleOutput.scrollTop = consoleOutput.scrollHeight;
+      }
+      
+      // Load bone names for embedded SVGs
+      fetch('bones.json')
+        .then(response => response.json())
+        .then(data => {
+          window._boneNames = data.bones || {};
+        })
+        .catch(err => {
+          console.error('Error loading bone names:', err);
+          window._boneNames = {};
+        });
+    });
+  </script>
+</body>
+</html>
